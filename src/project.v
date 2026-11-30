@@ -1,27 +1,171 @@
-/*
- * Copyright (c) 2024 Your Name
- * SPDX-License-Identifier: Apache-2.0
- */
-
 `default_nettype none
 
-module tt_um_example (
-    input  wire [7:0] ui_in,    // Dedicated inputs
-    output wire [7:0] uo_out,   // Dedicated outputs
-    input  wire [7:0] uio_in,   // IOs: Input path
-    output wire [7:0] uio_out,  // IOs: Output path
-    output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
-    input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock
-    input  wire       rst_n     // reset_n - low to reset
+
+module tt_um_DADO_ELECTRONICO (
+    input  wire [7:0] ui_in,
+    output wire [7:0] uo_out,
+    input  wire [7:0] uio_in,
+    output wire [7:0] uio_out,
+    output wire [7:0] uio_oe,
+    input  wire       ena,
+    input  wire       clk,
+    input  wire       rst_n
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+    wire [2:0] numero;
+    wire [6:0] led;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+
+    DADO_CONTROL U1 (
+        .clk(clk),
+        .rst_n(rst_n),
+        .boton(ui_in[0]),
+        .numero(numero)
+    );
+
+
+    DECODIFICADOR_DADO U2 (
+        .NUMERO(numero),
+        .LED(led)
+    );
+
+
+    assign uo_out = {1'b0, led};
+
+    assign uio_out = 8'b00000000;
+    assign uio_oe  = 8'b00000000;
+
+    // Señales de interfaz no utilizadas
+    wire _unused = &{ena, ui_in[7:1], uio_in, 1'b0};
+
+endmodule
+
+
+module DADO_CONTROL #(
+    parameter integer DEBOUNCE_CYCLES = 100000
+)(
+    input  wire       clk,
+    input  wire       rst_n,
+    input  wire       boton,
+    output reg  [2:0] numero
+);
+
+
+    reg boton_meta;
+    reg boton_sync;
+
+
+    reg boton_estable;
+    reg boton_anterior;
+    reg [16:0] debounce_count;
+
+    wire boton_pulsado;
+
+    assign boton_pulsado = boton_estable & ~boton_anterior;
+
+
+    reg [7:0] lfsr;
+    wire feedback;
+
+    assign feedback = lfsr[7] ^ lfsr[5] ^
+                      lfsr[4] ^ lfsr[3];
+
+
+    reg lanzando;
+
+    always @(posedge clk or negedge rst_n) begin
+
+        if (!rst_n) begin
+
+            boton_meta     <= 1'b0;
+            boton_sync     <= 1'b0;
+            boton_estable  <= 1'b0;
+            boton_anterior <= 1'b0;
+
+            debounce_count <= 17'd0;
+
+            lfsr <= 8'hA5;
+
+            numero  <= 3'b000;
+            lanzando <= 1'b0;
+
+        end else begin
+
+            boton_meta <= boton;
+            boton_sync <= boton_meta;
+
+            boton_anterior <= boton_estable;
+
+     
+            if (boton_sync == boton_estable) begin
+
+                debounce_count <= 17'd0;
+
+            end else if (debounce_count == DEBOUNCE_CYCLES - 1) begin
+
+                boton_estable <= boton_sync;
+                debounce_count <= 17'd0;
+
+            end else begin
+
+                debounce_count <= debounce_count + 1'b1;
+
+            end
+
+
+            lfsr <= {lfsr[6:0], feedback};
+
+            if (boton_pulsado && !lanzando) begin
+
+                lanzando <= 1'b1;
+
+            end
+
+
+            else if (lanzando) begin
+
+                if (lfsr[2:0] >= 3'b001 &&
+                    lfsr[2:0] <= 3'b110) begin
+
+                    numero <= lfsr[2:0];
+                    lanzando <= 1'b0;
+
+                end
+
+            end
+
+        end
+
+    end
+
+endmodule
+
+
+module DECODIFICADOR_DADO (
+    input  wire [2:0] NUMERO,
+    output reg  [6:0] LED
+);
+
+    always @(*) begin
+
+        case (NUMERO)
+
+            3'b001: LED = 7'b0001000; // Cara 1
+
+            3'b010: LED = 7'b1000001; // Cara 2
+
+            3'b011: LED = 7'b1001001; // Cara 3
+
+            3'b100: LED = 7'b1010101; // Cara 4
+
+            3'b101: LED = 7'b1011101; // Cara 5
+
+            3'b110: LED = 7'b1110111; // Cara 6
+
+            default: LED = 7'b0000000;
+
+        endcase
+
+    end
 
 endmodule
