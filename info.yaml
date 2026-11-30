@@ -1,17 +1,17 @@
 # Tiny Tapeout project information
 project:
-  title:        ""      # Project title
-  author:       ""      # Your name
+  title:        "Dado p1"      # Project title
+  author:       "INGENIERIA_ELECTRONICA_ZARATEVIVEROSMARIADELOURDES"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  ""      # One line description of what your project does
+  description:  "Dado decodificador"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     0       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     10000000       # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
   tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
-  top_module:  "tt_um_example"
+  top_module:  "tt_um_DADO_ELECTRONICO"
 
   # List your project's source files here.
   # Source files must be in ./src and you must list each source file separately, one per line.
@@ -23,7 +23,7 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: ""
+  ui[0]: "BOTON"
   ui[1]: ""
   ui[2]: ""
   ui[3]: ""
@@ -33,13 +33,13 @@ pinout:
   ui[7]: ""
 
   # Outputs
-  uo[0]: ""
-  uo[1]: ""
-  uo[2]: ""
-  uo[3]: ""
-  uo[4]: ""
-  uo[5]: ""
-  uo[6]: ""
+  uo[0]: "LED_INF_DER"
+  uo[1]: "LED_CENT_DER"
+  uo[2]: "LED_SUP_DER"
+  uo[3]: "LED_CENTRO"
+  uo[4]: "LED_INF_IZQ"
+  uo[5]: "LED_CENT_IZQ"
+  uo[6]: "LED_SUP_IZQ"
   uo[7]: ""
 
   # Bidirectional pins
@@ -53,4 +53,3 @@ pinout:
   uio[7]: ""
 
 # Do not change!
-yaml_version: 6
